@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Příchod z přechodu karty → hned fialová obrazovka bez loga (před prvním vykreslením) -->
+  <script>try{if(sessionStorage.getItem('pf-card-transition')==='1')document.documentElement.classList.add('from-transition')}catch(e){}</script>
   <title>Ondřej Dúbravčík – Portfolio</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -25,7 +30,7 @@
   </div>
 
   <!-- ─── HERO BLOCK – jméno + nadpis jako jeden celek, morphuje do headeru ─── -->
-  <div id="hero-block">
+  <div id="hero-block" role="link" tabindex="0" aria-label="Na začátek stránky">
     <span id="hero-name">Ondřej Dúbravčík</span>
     <img id="portfolio-svg" src="assets/PORTFOLIO.svg" alt="PORT FOLIO" />
   </div>
@@ -44,12 +49,6 @@
 
   <!-- ─── HORNÍ PŘECHOD – bílý fade pod headerem ─── -->
   <div id="top-fade"></div>
-
-  <!-- ─── TIMELINE – fixní, přes všechny sekce ── -->
-  <div id="timeline">
-    <div id="timeline-line"></div>
-    <div id="timeline-dot"></div>
-  </div>
 
   <!-- ─── ABOUT SEKCE ─────────────────────────── -->
   <section id="about">
@@ -74,8 +73,10 @@
     <div id="articles-list"></div>
   </section>
 
-  <!-- Popisky semestrů – fixní vpravo, generuje JS -->
-  <div id="semester-labels"></div>
+  <!-- ─── PATIČKA – běžící pruh, text v data-text (initFooterMarquee) ─── -->
+  <footer id="site-footer">
+    <div class="marquee" data-text="Vyrobeno v Brně s láskou"></div>
+  </footer>
 
   <!-- GSAP -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>

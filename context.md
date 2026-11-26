@@ -20,15 +20,17 @@
 ```
 portfolio/
 ├── index.html
+├── favicon.ico         (16/32/48 PNG v ICO – fialový kosočtverec)
 ├── article.html        (šablona detailu článku – article.html?id=<id>)
 ├── context.md
 ├── data/
-│   ├── articles.json   (články – id, semester, title, perex, image, tags, content)
+│   ├── articles.json   (články – id, semester, course, title, perex, image, content)
 │   └── articles/<id>.html (obsah článku – HTML fragment: p, h2–h4, ul, a, img)
 ├── assets/
 │   ├── articles/placeholder.jpg (placeholder obrázku článku z Figmy)
 │   ├── icons/          (menu, close, home, about – SVG z Figmy)
 │   ├── me.png          (B&W foto – fixní vpravo)
+│   ├── favicon.svg     (fialový kosočtverec; + apple-touch-icon.png 180px, bílé pozadí)
 │   ├── logo.svg        (PF monogram – černý s fialovým gradientem)
 │   └── PORTFOLIO.svg   (hlavní nadpis – 901×254 viewBox)
 ├── css/
@@ -42,31 +44,43 @@ portfolio/
 ```
 
 ## Sekce webu
-1. **Intro overlay** – fialová obrazovka, PF logo uprostřed
+1. **Loader overlay** (`#intro-overlay`) – fialová obrazovka, PF logo uprostřed; na homepage i v detailu (`runLoader`, common.js)
 2. **Hero** – PORTFOLIO SVG + jméno (hero-block), foto vpravo, kontakty + CTA
-3. **O mně** (`#about`) – 85vh, obsah vlevo, timeline vpravo
-4. **Články** (`#articles`) – karty cik-cak kolem timeline, generuje JS z `data/articles.json`
+3. **O mně** (`#about`) – 85vh, obsah vlevo
+4. **Články** (`#articles`) – 3D karty střídavě vlevo/vpravo, generuje JS z `data/articles.json`
    (Figma screen „List articles“, node 21:2). Sekce Zkušenosti byla odstraněna.
 
+4b. **Patička** (`#site-footer`) – fialový pruh s běžícím textem (marquee) „Vyrobeno v Brně s láskou“
+   (text v `data-text` v index.html), oddělovač = bílý kosočtverec. `initFooterMarquee` (main.js, hned na DOMContentLoaded)
+   vytvoří 2 stejné skupiny × `MARQUEE_REPEAT` (5), CSS `@keyframes marquee` translateX 0 → −50 % za 60 s (~70 px/s),
+   hover = pauza, reduced-motion = stojí. `#articles` má spodní padding 18vh.
+
 5. **Detail článku** (`article.html?id=<id>`, Figma „Article detail“ node 19:2) – samostatná šablona:
-   obrázek přes celou šířku (1512/535 = Figma výška −30 %, max 55vh; mobil 40/21, max 38vh), sloupec 823px, H1 48px, štítky (fialový rámeček,
-   radius 9), obsah z fragmentu `content` (h2 32 / h3 26 / h4 18, odkazy bold fialové podtržené,
+   obrázek přes celou šířku (1512/535 = Figma výška −30 %, max 55vh; mobil 40/21, max 38vh), sloupec 823px, H1 48px, nad ním podnadpis SEMESTR n ◆ PŘEDMĚT
+   (`createArticleMeta` v common.js, stejný jako na kartách, 15px; nahradil dřívější štítky – pole `tags` zrušeno), obsah z fragmentu `content` (h2 32 / h3 26 / h4 18, odkazy bold fialové podtržené,
    odrážky = fialový kosočtverec). ZPĚT = černé kolečko fixní vlevo dole (desktop 100px 41/55,
    mobil 72px 16/16), vede na `index.html#article-<id>`.
-   - Animace: obrázek se odkryje zespodu (clip-path) + zoom-out → nadpis → štítky → ZPĚT zleva →
+   - Animace (po loaderu, `onReveal`): obrázek se odkryje zespodu (clip-path) + zoom-out → podnadpis → nadpis → ZPĚT zleva →
      bloky obsahu po dávkách (`ScrollTrigger.batch`, once). `prefers-reduced-motion` → bez animací.
-   - Neznámé id → „Článek nenalezen“.
+   - Neznámé id → „Článek nenalezen“; jiná chyba při načítání (síť, zastaralý JS v cache) → „Článek se nepodařilo načíst“
+     (+ detail v konzoli `[article]`). Pozor: `python3 -m http.server` neposílá Cache-Control → po změnách JS tvrdý reload.
    - Návrat na homepage: `scrollToHashArticle()` vycentruje kartu (karty vznikají až po fetchi);
      stránka je odscrollovaná → intro se přeskočí.
 
 6. **Menu** (Figma „Menu button“ 22:164, „Overlay menu“ 22:48) – generuje `initMenu()` v common.js,
    na obou stránkách:
    - Tlačítko MENU fixní vpravo nahoře (top 47, right 61), opacity 0.2 → hover 1.
-     Homepage: objeví se se zmenšeným headerem (`.page-home` ho skryje, GSAP scrub na `#about`).
+     Homepage: vidět pořád. Nahoře nad fotkou inverzně – bílé + `mix-blend-mode: difference` (nad vlasy světlé,
+     nad světlou fotkou tmavé); od `#about top 55%` třída `.is-scrolled` (ScrollTrigger toggleClass) → běžné tlumené černé.
      Detail: naběhne v úvodní animaci.
    - Overlay: 6 sloupců semestrů (otevřený 374px s nadpisem a odkazy na články, sbalené 105px se
      svislým „SEMESTR n“ opacity 0.2; barvy `MENU_COLORS` od #B200FF po #3A0053) + černý panel
      (Návrat domů, O mně, Zavřít). Počet semestrů = `MENU_SEMESTERS`.
+   - Bez podtržení (ani MENU / Zavřít). Odkazy na články = řádky `.menu-link` (padding 22px, jemná linka
+     rgba bílá 0.22 mezi řádky) s názvem a samotnou šipkou (`MENU_ARROW_SVG`, 22px, bez kroužku – vše je ostré);
+     hover → text i šipka +6px, šipka opacity 0.6 → 1. Aktuální článek: plná šipka + štítek „Právě čteš“.
+   - Černý panel: Návrat domů / O mně velké (Syne 800 uppercase `clamp(20px, 6.5cqi, 28px)` – podle šířky panelu (container query), v úzkém se zalomí; ikony 52px,
+     mezera 34px, padding 150/56); hover → fialová + posun
    - Otevření = harmonika: sloupce se rozvinou zleva (clip-path, stagger 0.07), zavření opačně.
      Přepnutí semestru = CSS transition `flex-basis`. Esc zavírá, scroll stránky je zamčený.
    - Mobil: sloupce pod sebou, semestr se rozbaluje dolů (`grid-template-rows` 0fr → 1fr).
@@ -79,20 +93,41 @@ portfolio/
 
 ## Animační flow
 
-### Fáze 1 – Intro (automaticky po načtení, přeskočeno při reloadu na odscrollované stránce)
-- Fialový overlay, PF logo fade in
-- Šikmý wipe doleva: `clip-path` + `x: -10vw`, ease: power3.inOut
-- Po zmizení: `initHeroAnimations()`
+### Fáze 1 – Loader (`runLoader(ready, { onReveal })` v common.js – homepage i detail)
+- Overlay je v HTML viditelný od prvního vykreslení (žádný probliknutí obsahu)
+- PF logo fade in. Z přechodu karty (flag `pf-card-transition` v sessionStorage) se logo nezobrazí: inline skript
+  v `<head>` hned přidá `html.from-transition` (fialové pozadí html, `#intro-logo` skryté) → žádné probliknutí
+- Čeká na `ready`: data (fetch) + `load` + `waitForAssets()` (fonty + všechny `<img>`, lazy → eager, timeout 8 s),
+  minimálně `LOADER_MIN_HOLD` 0.8 s (z přechodu 0.25 s)
+- Šikmý wipe doleva: `clip-path` + `x: -10vw`, ease: power3.inOut; `onReveal` na začátku wipe, `onDone` po odjetí
+  - homepage: `startPage()` (menu, karty, přechody, hash, hero/scroll animace); hero timeline má `delay: 0.3`
+  - detail: `onReveal` = menu + `initArticleAnimations()` (pozastavená timeline → výchozí stavy se nastaví pod overlayem),
+    timeline se spustí `INTRO_DELAY` 0.15 s po začátku wipe (odkrytí obrázku ease power3.out, 1 s) → obsah naskakuje už během odjezdu overlaye
+- Obrázky karet nemají `loading="lazy"` – loader čeká i na ně
+- reduced-motion: overlay jen fade out
+
+### Přechod karta → detail (`initCardTransitions` + `playCardTransition`, common.js)
+- Klik na obrázek / nadpis / tlačítko karty (bez modifikátorů; Cmd/Ctrl-klik = normální nový tab)
+- Nad obrázek se položí `.card-transition` (fixed, perspective 1100px) s klonem `.article-plane`, kopírují se
+  CSS proměnné náklonu → stejný vzhled; originál `visibility: hidden`
+- Klon se zalije fialovou (`.card-transition-fill`, 380 ms), pak WAAPI: plocha `matrix3d → none` a scéna
+  → fullscreen (900 ms, delay 180, cubic-bezier(0.76,0,0.24,1))
+- Hned po roztažení: flag + `html` pozadí fialové + `location.href`; fialová scéna zůstává až do vykreslení detailu
+- Detail začne celý fialový bez loga (`html.from-transition`) → plynulé navázání, loader odjede po načtení
+  (ověřeno záznamem snímků: žádný bílý snímek mezi stránkami)
+- `pageshow` (bfcache, tlačítko Zpět prohlížeče) uklidí scénu a overlay
+- reduced-motion: přechod vypnutý (normální navigace)
 
 ### Fáze 2 – Hero micro-animace
 - `#hero-block` (jméno + PORTFOLIO SVG jako jeden celek): slide in zleva + fade
 - `#hero-meta` (kontakty + CTA): fade up
-- Po dokončení: `initScrollAnimations()` — KRITICKY zde, ne v intro onComplete
+- Po dokončení: `initScrollAnimations()` — KRITICKY zde, ne v loaderu
   (důvod: GSAP musí zachytit opacity:1 jako výchozí stav scrub animací)
 
 ### Fáze 3 – Scroll animace (ScrollTrigger)
 
 **Hero-block morph do headeru:**
+- Klik na logo (`#hero-block`, role=link, tabindex 0) → plynule nahoru (`initLogoScrollTop`)
 - trigger: `#about`, start: `top 88%`, end: `top 42%`, scrub: 0.6
 - `y: deltaY` (= 14px - heroTop), `scale` (= 68px / block.offsetHeight)
 - `transformOrigin: left top`
@@ -103,37 +138,29 @@ portfolio/
 **Foto opacity 1→0.08:**
 - trigger: `#about`, start: `top 80%`, end: `top 30%`, scrub: 1
 
-**Timeline (fixní, jedna přes celou stránku):**
-- `position: fixed; left: 62.8%; top: 0; bottom: 0; z-index: 4`
-- Appearance: toggle reverse při zpátečním scrollu
-- Linka: scaleY 0→1, trigger `top 55%`, toggleActions reverse
-- Pohyblivá tečka: top 8%→88%, rozsah od `#about top top` do `#articles bottom bottom`
-  - MAGNETICKÁ (`initMagneticDot` + `magnetize`): úsek mezi sousedními kotvami se dělí na
-    drž (38 %) – přeskok (24 %, power2.inOut) – drž (38 %) → tečka většinu scrollu sedí na kotvě
-    a k další se přicvakne; síla = konstanta `MAGNET_HOLD`. Pozice se dotahuje `gsap.to` 0.35 s.
-  - přichycená tečka má `.is-docked`: větší průhledný fialový kroužek kolem fialové kotvy + elastický „cvak“
-- Pohyblivá tečka má CSS `animation: timelinePulse` (pulsující box-shadow)
-- Kotevní body: JS vypočítá pozici z `(scrollAtCenter - scrollMin) / scrollRange * 80 + 8`
-  - kotvy = minimapa: About + každý článek, fialové tečky (`.timeline-anchor` > `-dot` + `-label`)
-  - scrollMin = pageTop(about), scrollMax = pageTop(articles) + articles.offsetHeight - vh
-  - klik: expandující ring (GSAP scale 1→5, opacity 1→0) + scrollIntoView (článek na střed)
-  - hover: fialový štítek s názvem (CSS transition, clip-path wipe zleva)
-  - aktivní článek = kotva připojená spojnicí ke kartě: `.is-active` → fialová záře
-
 **Články:**
-- Liché karty: pravá hrana 25px před linkou; sudé: u levého okraje
-- Spojnice `.article-connector` (`initArticleConnectors`): vykreslí se animovaně (scaleX 0→1, origin vlevo),
-  jen když je kotva článku na úrovni karty (±12px od hran); vede vodorovně ve výšce kotvy → vždy spojuje
-  tečku a kartu; po opuštění úrovně se stáhne. `#articles` má malý spodní padding (10vh),
-  aby poslední karta na konci zůstala připojená
-- Obrázek, nadpis i tlačítko karty vedou na `article.html?id=<id>`; hover obrázku/nadpisu → nadpis fialový + zoom obrázku 1.04
+- Timeline (linka, magnetická tečka, kotvy, spojnice) byla odstraněna – layout je vzdušnější
+- Rozložení: liché karty u levého okraje, sudé vpravo (`--right-gap` 14vw – volný pruh vpravo, je vidět obličej; tablet 10vw);
+  šířka `min(740px, 52vw)`, mezera mezi kartami 12vh (svislý překryv zkoušen – při velkých obrázcích kolidoval s textem).
+  `#articles` padding 0 / 18vh + margin-top −10vh (menší mezera po O mně; mobil bez margin). Mobil: pod sebou
+- Karta bez rámečku: meta „SEMESTR n ◆ PŘEDMĚT“ (fialová, uppercase; oddělovač = kosočtverec `.article-meta-sep`, předmět z pole `course`, volitelné), nadpis 34px, perex 17/500 šedý, tlačítko
+- **3D obrázek** (`initArticleTilt`, inspirace robin-noguier.com – tam WebGL/OGL, tady CSS 3D):
+  - `.article-image-link` (perspective 1100px) > `.article-plane` > `img` + `.article-tint` + `.article-shine`
+  - JS v `gsap.ticker` počítá pro každou kartu vzdálenost od středu viewportu `d` (lerp 0.09) a nastaví
+    CSS proměnné `--d`, `--ad` (|d| ≤ 1), `--mx/--my` (kurzor), `--h` (hover); CSS z nich skládá
+    rotateY (dle `--side`: vlevo −1, vpravo 1 → natočené ke středu) + rotateX (scroll) + rotateZ + scale, paralaxu obrázku,
+    odbarvení (filter jen na img) a fialový tint (`mix-blend-mode: color`)
+  - plochy jsou rovné s ostrými rohy (prohnutí přes clip-path bylo zkoušeno a zrušeno)
+  - kurzor: rotateY ±12°, rotateX ±10°; na hover scroll náklon slábne na polovinu
+  - mobil (<768px): obrázky bez transformací (`--tilt: 0`, `transform: none` na plane i img), zůstává jen odbarvení/tint; `prefers-reduced-motion` → efekt vypnutý (rovná barevná karta)
+- Text karty (`.article-body` + tlačítko) je odsazený o `--inset` (9 % × `--tilt`) na straně, kde se natočený obrázek zužuje → nepřesahuje obrázek
+- Obrázek, nadpis i tlačítko karty vedou na `article.html?id=<id>`; hover obrázku/nadpisu → nadpis fialový, plocha se natočí za kurzorem + odlesk
 - Nadpis karty: line-height 1.04
-- Blur-out karet stejně jako O mně (filter blur 16px + opacity 0.08, `center 32%` → `top -10%`);
+- Blur-out karet stejně jako O mně (filter blur 16px + opacity 0.08), ale start `center 18%` (karty jsou vysoké);
   proto reveal animuje celý řádek `.article`, ne kartu (jinak by se tweeny praly o opacity)
 - Všechna `.btn` mají magnetický hover (`initMagneticButtons`, volá se po renderu článků)
 - Karta přijede zespodu (toggle reverse)
-- Popisek semestru („SEMESTR n“): fixní svislý text vpravo, jeden na semestr, opacity on/off
-  od `top center` prvního článku semestru (poslední semestr drží do `bottom top` posledního článku)
+- Svislý popisek semestru vpravo byl odstraněn (redukce)
 - `#top-fade`: bílý přechod pod zmenšeným headerem (Figma Frame 10), naběhne s morphem
 
 **Nadpisy (letter-by-letter reveal):**
@@ -141,14 +168,14 @@ portfolio/
 - GSAP from: opacity 0, y: -0.3em, stagger: 0.04, toggleActions reverse
 
 **Blur-out při odscrollování (mléčné sklo):**
-- animuje `#about-content` a `.article-card` (ne timeline)
-- trigger na content elementu: start `center 32%`, end `top -10%`, scrub: 1.4
+- animuje `#about-content` a `.article-card`
+- trigger na content elementu: start `center 32%` (karty `center 18%`), end `top -10%`, scrub: 1.4
 - blur: 0→16px, opacity: 1→0.08
 
 ## Reload na odscrollované stránce
 ```js
 if (window.scrollY > window.innerHeight * 0.3) {
-  // přeskoč intro + hero animace
+  // loader proběhne normálně, přeskočí se jen hero animace
   gsap.set('#hero-block', { opacity: 1, y: 0, scale: 1, transformOrigin: 'left top' });
   gsap.set('#hero-meta',  { opacity: 1, y: 0 });
   initScrollAnimations(); // scrub si sám dopočítá pozici z scrollY
@@ -158,17 +185,16 @@ if (window.scrollY > window.innerHeight * 0.3) {
 ## Klíčová rozhodnutí
 - `#hero-block` a `#photo-container` jsou `position: fixed` — JS centruje block opticky (×0.42)
 - `initScrollAnimations()` se volá z `onComplete` hero timeline, ne z intro — jinak GSAP zachytí opacity:0
-- Timeline je jeden fixed element, ne per-sekce — nebluruje, kotvy jsou klikatelné
 - Sekce `#about` je `height: 85vh` (ne 100vh)
 - Články se načítají `fetch`em ještě před `layoutHeroBlock` / ScrollTriggery → nutný lokální server (file:// nefunguje)
-- Blur animuje content elementy přes `filter: blur()` + opacity, timeline zůstává ostrá
+- Blur animuje content elementy přes `filter: blur()` + opacity
 - Resize: `ScrollTrigger.addEventListener('refreshInit', layoutHeroBlock)` — hero-block se přecentruje před každým refreshem;
-  morph používá funkční hodnoty `y`/`scale` + `invalidateOnRefresh`, kotvy timeline se přepočítají na `refresh` (`positionTimelineAnchors`)
+  morph používá funkční hodnoty `y`/`scale` + `invalidateOnRefresh`
 
 ## Responsivita
 - Desktop: 1280px+ (referenční)
 - Tablet 768–1279px: menší padding, menší SVG
-- Mobile <768px: foto 100% opacity 0.2, timeline + semestr schované, about-content a karty full width bez cik-caku
+- Mobile <768px: foto 100% opacity 0.2, about-content a karty full width bez cik-caku
 - Na výšku: foto se řídí výškou okna (`height: 100%; width: auto; max-width: 100%`, zarovnané vpravo dole),
   PORTFOLIO SVG má strop `min(…, 100vh)`, `@media (max-height: 700px)` zmenší mezery v hero-meta a u nadpisů
 
@@ -177,7 +203,6 @@ if (window.scrollY > window.innerHeight * 0.3) {
 - [ ] Skutečný obsah článků (fragmenty v `data/articles/` jsou zatím lorem ipsum ve struktuře z Figmy)
 - [ ] Spodní bílý fade (Figma Frame 3) zatím není implementovaný
 - [ ] Fine-tuning blur start hodnoty (center 32% — lze upravit)
-- [ ] Responsivita timeline kotev na mobile
 - [ ] Mobil: fixní ZPĚT na detailu může překrývat text – zatím nerozhodnuto
 - [ ] Ve Figmě (List articles) ještě přepsat „SEMESTER 1“ na „SEMESTR 1“
 

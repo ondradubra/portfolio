@@ -48,26 +48,11 @@
 #article-content h3     { font-size: 26px; line-height: 1.1; }
 #article-content h4     { font-size: 18px; line-height: 1.2; }
 
-/* ── Štítky ── */
-#article-tags {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-
-#article-tags li {
-  display: flex;
-  align-items: center;
-  height: 30px;
-  padding: 0 13px;
-  border: 1px solid var(--purple);
-  border-radius: 9px;
-  font-family: var(--font-body);
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--purple);
-  white-space: nowrap;
+/* ── Podnadpis SEMESTR ◆ PŘEDMĚT – styl .article-meta ze style.css (jako na kartách),
+      v detailu o kousek větší; mezera k nadpisu menší než gap sloupce ── */
+#article-meta {
+  font-size: 15px;
+  margin-bottom: -6px;
 }
 
 /* ── Obsah z fragmentu ── */
@@ -151,7 +136,7 @@
   #article-content h2   { font-size: 24px; }
   #article-content h3   { font-size: 20px; }
   #article-content { font-size: 16px; line-height: 1.7; }
-  #article-tags li { font-size: 15px; }
+  #article-meta { font-size: 13px; }
   #back-btn {
     left: 16px;
     bottom: 16px;

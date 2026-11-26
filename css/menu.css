@@ -12,10 +12,18 @@
   z-index: 20;
 }
 
-/* Na homepage se objeví až se zmenšeným headerem (GSAP v main.js) */
-.page-home #menu-toggle-wrap {
-  opacity: 0;
-  visibility: hidden;
+/* Homepage nahoře (nad fotkou): inverzní tlačítko – bílé s blendem difference
+   se převrátí proti pozadí (nad tmavými vlasy světlé, nad světlou fotkou tmavé).
+   Po odscrollování (.is-scrolled, ScrollTrigger v main.js) běžné tlumené černé. */
+.page-home #menu-toggle-wrap:not(.is-scrolled) { mix-blend-mode: difference; }
+
+.page-home #menu-toggle-wrap:not(.is-scrolled) #menu-toggle {
+  color: var(--white);
+  opacity: 1;
+}
+
+.page-home #menu-toggle-wrap:not(.is-scrolled) #menu-toggle img {
+  filter: brightness(0) invert(1);
 }
 
 #menu-toggle {
@@ -30,7 +38,7 @@
   cursor: pointer;
   color: var(--black);
   opacity: 0.2;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.3s ease, color 0.3s ease;
 }
 
 #menu-toggle:hover,
@@ -39,6 +47,7 @@
 }
 
 #menu-toggle img {
+  transition: filter 0.3s ease;
   width: 44px;
   height: 44px;
   padding: 4.4px 0; /* ikona 44×35.2 vycentrovaná ve 44×44 (Figma inset 10 %) */
@@ -49,8 +58,6 @@
   font-size: 18px;
   font-weight: 600;
   line-height: 32px;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 
 /* ══════════════════════════════════════════════
@@ -138,33 +145,70 @@
   font-weight: 800;
   line-height: 53px;
   text-align: center;
-  margin-bottom: 37px;
+  margin-bottom: 48px;
 }
 
 .menu-links {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 9px;
 }
 
-.menu-links a {
+/* Odkaz na článek = řádek s jemnou linkou a šipkou v kroužku (bez podtržení) */
+.menu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--white);
+}
+
+.menu-links li:last-child .menu-link {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.menu-link-title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   font-family: var(--font-body);
   font-size: 18px;
   font-weight: 600;
-  line-height: 32px;
-  color: var(--white);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-  transition: opacity 0.2s ease;
+  line-height: 1.4;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.menu-links a:hover { opacity: 0.7; }
+.menu-link-arrow {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  opacity: 0.6;
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-.menu-links a[aria-current="page"] {
-  text-decoration: none;
-  border-left: 3px solid var(--white);
-  padding-left: 10px;
+.menu-link-arrow svg { width: 22px; height: 22px; }
+
+.menu-link:hover .menu-link-title,
+.menu-link:focus-visible .menu-link-title { transform: translateX(6px); }
+
+/* Hover: šipka se rozsvítí a popojede */
+.menu-link:hover .menu-link-arrow,
+.menu-link:focus-visible .menu-link-arrow {
+  opacity: 1;
+  transform: translateX(6px);
+}
+
+/* Právě otevřený článek – plná šipka + štítek „Právě čteš“ */
+.menu-link[aria-current="page"] .menu-link-arrow { opacity: 1; }
+
+.menu-link-now {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
 }
 
 .menu-empty {
@@ -182,26 +226,48 @@
   height: 100%;
   background: var(--black);
   color: var(--white);
-  padding: 115px 44px 44px;
+  padding: 150px 56px 56px;
+  container-type: inline-size;
 }
 
 .menu-nav {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 34px;
 }
 
+/* Hlavní odkazy – velké, vzdušné */
 .menu-nav a {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 22px;
   width: fit-content;
+  color: var(--white);
 }
 
-.menu-nav img { width: 40px; height: 40px; }
+.menu-nav img {
+  width: 52px;
+  height: 52px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-.menu-nav a:hover .menu-label { opacity: 0.7; }
+.menu-nav .menu-label {
+  font-family: var(--font-display);
+  /* velikost podle šířky černého panelu (cqi), ne okna – panel je podle
+     počtu rozbalených sloupců různě široký; v úzkém se smí zalomit */
+  font-size: clamp(20px, 6.5cqi, 28px);
+  font-weight: 800;
+  line-height: 1.05;
+  text-transform: uppercase;
+  transition: color 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menu-nav a:hover .menu-label,
+.menu-nav a:focus-visible .menu-label {
+  color: var(--purple);
+  transform: translateX(6px);
+}
 
 /* Zavřít – vpravo nahoře v overlayi */
 #menu-close {
@@ -291,8 +357,12 @@
   .menu-main {
     flex: 1 0 auto;
     height: auto;
-    padding: 32px 24px 48px;
+    padding: 40px 24px 56px;
   }
+  .menu-nav { gap: 24px; }
+  .menu-nav img { width: 40px; height: 40px; }
+  .menu-nav .menu-label { font-size: 26px; }
+  .menu-link { padding: 16px 0; }
 
   #menu-close {
     position: fixed;

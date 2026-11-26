@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Příchod z přechodu karty → hned fialová obrazovka bez loga (před prvním vykreslením) -->
+  <script>try{if(sessionStorage.getItem('pf-card-transition')==='1')document.documentElement.classList.add('from-transition')}catch(e){}</script>
   <!-- Titulek doplní JS podle článku -->
   <title>Článek – Ondřej Dúbravčík</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,10 +19,17 @@
 </head>
 <body class="page-article">
 
+  <!-- ─── LOADER OVERLAY – stejný jako na homepage (runLoader v common.js) ─── -->
+  <div id="intro-overlay">
+    <div id="intro-logo">
+      <img src="assets/logo.svg" alt="" />
+    </div>
+  </div>
+
   <!--
     ŠABLONA DETAILU ČLÁNKU
     article.html?id=<id> → data z data/articles.json
-    (title, tags, image) + obsah z HTML fragmentu
+    (title, semester, course, image) + obsah z HTML fragmentu
     v poli "content" (data/articles/<id>.html)
   -->
 
@@ -29,8 +41,9 @@
   <!-- ─── TEXT ČLÁNKU ─── -->
   <main id="article-main">
     <article id="article-detail">
+      <!-- Podnadpis SEMESTR n ◆ PŘEDMĚT – stejný jako na kartách (createArticleMeta) -->
+      <p id="article-meta"></p>
       <h1 id="article-detail-title"></h1>
-      <ul id="article-tags" aria-label="Štítky"></ul>
       <div id="article-content"></div>
     </article>
   </main>

@@ -55,6 +55,11 @@ img { display: block; }
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
 }
 
+/* Příchod z přechodu karty: fialové pozadí od prvního vykreslení,
+   logo se neukazuje (přechod plynule navazuje na fialovou plochu) */
+html.from-transition { background: var(--purple); }
+html.from-transition #intro-logo { visibility: hidden; }
+
 #intro-logo {
   width: clamp(160px, 20vw, 280px);
   opacity: 0.35;
@@ -65,6 +70,34 @@ img { display: block; }
   width: 100%;
   height: auto;
 }
+
+/* ══════════════════════════════════════════════
+   PŘECHOD KARTA → DETAIL (playCardTransition, common.js)
+   Kopie natočené plochy obrázku, zalije se fialovou
+   a roztáhne na celou obrazovku → naváže loader overlay
+══════════════════════════════════════════════ */
+.card-transition {
+  position: fixed;
+  z-index: 101;           /* nad loader overlayem (100) */
+  perspective: 1100px;    /* stejně jako .article-image-link */
+  pointer-events: none;
+}
+
+.card-transition .article-plane {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.card-transition-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--purple);
+  opacity: 0;
+}
+
+/* Během přechodu už nic neklikat */
+.is-transitioning body { pointer-events: none; }
 
 /* ══════════════════════════════════════════════
    FOTO – fixní, pravá polovina
@@ -109,7 +142,7 @@ img { display: block; }
   align-items: flex-start;
   gap: 4px;
   transform-origin: left top;
-  pointer-events: none;
+  cursor: pointer;      /* klik → nahoru (initLogoScrollTop) */
   opacity: 0; /* zobrazí se po intro */
 }
 
@@ -193,127 +226,6 @@ img { display: block; }
   z-index: 2;
 }
 
-#timeline {
-  position: fixed;
-  left: 62.8%;
-  left: round(down, 62.8%, 1px); /* celé px → linka, kroužek i kotvy ostré a soustředné */
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0;
-}
-
-#timeline-line {
-  position: absolute;
-  top: 0; left: 0;
-  width: 1px;
-  height: 100%;
-  background: var(--black);
-  transform-origin: top center;
-  transform: scaleY(0);
-}
-
-#timeline-dot {
-  position: absolute;
-  top: 8%; left: 50%;
-  transform: translate(-50%, -50%) scale(0);
-  width: 15px; height: 15px; /* liché rozměry → střed na celém px (linka 1px) */
-  border-radius: 50%;
-  background: var(--white);
-  border: 1.5px solid var(--black);
-  box-shadow: 0 0 0 3px rgba(178, 0, 255, 0.25);
-  animation: timelinePulse 2.4s ease-in-out infinite;
-}
-
-/* Tečka přichycená ke kotvě – fialový kroužek kolem fialové tečky */
-#timeline-dot.is-docked {
-  width: 25px; height: 25px;
-  background: transparent;
-  border: 2px solid var(--purple);
-}
-
-#timeline-dot {
-  transition: width 0.25s ease, height 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
-}
-
-@keyframes timelinePulse {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(178, 0, 255, 0.3); }
-  50%       { box-shadow: 0 0 0 10px rgba(178, 0, 255, 0); }
-}
-
-/* Obal kotvy = větší plocha pro hover/klik; drží tečku i popisek */
-.timeline-anchor {
-  position: absolute;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 21px; height: 21px; /* lichá → 7px tečka sedí na celých px */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: all;
-  cursor: pointer;
-}
-
-.timeline-anchor-dot {
-  position: relative;
-  width: 7px; height: 7px;
-  border-radius: 50%;
-  background: var(--purple);
-  transition: transform 0.2s ease, box-shadow 0.3s ease;
-}
-
-.timeline-anchor:hover .timeline-anchor-dot {
-  transform: scale(1.8);
-}
-
-/* Aktivní článek (karta ve středu viewportu) – fialová záře */
-.timeline-anchor.is-active .timeline-anchor-dot {
-  transform: scale(1.8);
-  box-shadow: 0 0 0 3px rgba(178, 0, 255, 0.25), 0 0 14px 4px rgba(178, 0, 255, 0.55);
-}
-
-/* Popisek na hover – fialový štítek vpravo od linky (Figma: +28 px od osy) */
-.timeline-anchor-label {
-  position: absolute;
-  left: 28px;
-  top: 50%;
-  width: max-content;
-  max-width: 294px;
-  padding: 5px 13px;
-  background: var(--purple);
-  color: var(--white);
-  font-family: var(--font-body);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 32px;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-10px, -50%);
-  clip-path: inset(0 100% 0 0);
-  transition:
-    opacity 0.25s ease,
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    clip-path 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.timeline-anchor:hover .timeline-anchor-label {
-  opacity: 1;
-  transform: translate(0, -50%);
-  clip-path: inset(0 0 0 0);
-}
-
-.timeline-anchor-ring {
-  position: absolute;
-  top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100%; height: 100%;
-  border-radius: 50%;
-  border: 1.5px solid var(--purple);
-  pointer-events: none;
-}
-
 #about-content {
   position: absolute;
   left: var(--side-pad);
@@ -359,24 +271,23 @@ img { display: block; }
 }
 
 /* ══════════════════════════════════════════════
-   ČLÁNKY – karty cik-cak kolem timeline
-   Liché karty: pravá hrana 25 px před linkou
-   Sudé karty: u levého okraje, dlouhá spojnice
+   ČLÁNKY – karty střídavě vlevo / vpravo
+   Liché: u levého okraje, sudé: vpravo
+   (s volným pruhem 14vw u pravého okraje)
 ══════════════════════════════════════════════ */
 #articles {
-  --card-w: 478px;
-  --timeline-x: 62.8%;   /* stejné jako #timeline left */
-  --connector-y: 12px;   /* výška spojnice od horní hrany karty */
+  --card-w: min(740px, 52vw);
+  --right-gap: 14vw;     /* volný pruh vpravo – je vidět obličej na pozadí */
   position: relative;
   width: 100%;
-  padding: 18vh 0 10vh;  /* malý spodek → poslední karta zůstane na konci na úrovni své kotvy */
+  padding: 0 0 18vh;
+  margin-top: -10vh;     /* přitáhne první kartu blíž k O mně (#about je vysoké 85vh s textem uprostřed) */
   z-index: 2;
 }
 
 #articles-list {
   display: flex;
   flex-direction: column;
-  gap: 40px;
 }
 
 .article {
@@ -384,56 +295,128 @@ img { display: block; }
   width: 100%;
 }
 
-.article:nth-child(odd)  { --card-left: calc(var(--timeline-x) - 25px - var(--card-w)); }
-.article:nth-child(even) { --card-left: var(--side-pad); }
+/* Velké obrázky se vodorovně překrývají → karty pod sebou bez svislého překryvu */
+.article + .article { margin-top: 12vh; }
 
-/* Spojnice karta → kotva na timeline; výšku (top) a vykreslení
-   (scaleX 0→1) řídí JS podle polohy kotvy */
-.article-connector {
-  position: absolute;
-  top: var(--connector-y);
-  left: calc(var(--card-left) + var(--card-w));
-  right: calc(100% - var(--timeline-x));
-  height: 1px;
-  background: var(--black);
-  transform: scaleX(0);
-  transform-origin: left center;
-}
+.article:nth-child(odd)  { --card-left: var(--side-pad); }
+.article:nth-child(even) { --card-left: calc(100% - var(--card-w) - var(--right-gap)); }
 
+/* Karta bez rámečku – obrázek je 3D plocha v perspektivě.
+   Proměnné --d/--ad/--mx/--my/--h nastavuje initArticleTilt (main.js);
+   bez JS / s reduced-motion zůstanou 0 → rovná barevná karta.
+   --side: -1 = karta vlevo (natočená doprava ke středu), 1 = karta vpravo */
 .article-card {
+  --side: -1;
+  --tilt: 1;            /* síla náklonu (mobil menší) */
   margin-left: var(--card-left);
   width: var(--card-w);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 17px;
-  padding: 10px 10px 30px;
-  background: var(--white);
-  border: 1px solid var(--black);
+  gap: 26px;
 }
+
+.article:nth-child(even) .article-card { --side: 1; }
+.article:nth-child(even) .article-body,
+.article:nth-child(even) .article-btn { margin-left: var(--inset); }
 
 .article-image-link {
   display: block;
   width: 100%;
-  overflow: hidden;
+  perspective: 1100px;
 }
 
-.article-image {
+.article-plane {
+  /* scroll náklon na hover slábne → převládne natočení za myší */
+  --k: calc(var(--tilt) * (1 - var(--h, 0) * 0.5));
+  position: relative;
   width: 100%;
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  aspect-ratio: 456 / 199;
-  object-fit: cover;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: #e9e3ee;
+  transform:
+    rotateY(calc(var(--side) * -18deg * var(--k) + var(--mx, 0) * 12deg * var(--tilt)))
+    rotateX(calc(var(--d, 0) * 22deg * var(--k) - var(--my, 0) * 10deg * var(--tilt)))
+    rotateZ(calc(var(--side) * -2.5deg * var(--k)))
+    scale(calc(1 - var(--ad, 0) * 0.1));
+  transform-origin: 50% 50%;
+  will-change: transform;
 }
+
+/* Obrázek uvnitř plochy jede s mírnou paralaxou proti náklonu */
+.article-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform:
+    translate3d(calc(var(--mx, 0) * -2%), calc(var(--d, 0) * -5% - var(--my, 0) * 2%), 0)
+    scale(calc(1.14 + var(--h, 0) * 0.04));
+  /* odbarvení jen obrázku – tint nad ním musí zůstat fialový */
+  filter: grayscale(var(--ad, 0)) contrast(calc(1 - var(--ad, 0) * 0.15));
+}
+
+/* Mimo střed se obrázek zabarví do fialové (jako tint do barvy pozadí v originálu) */
+.article-tint {
+  position: absolute;
+  inset: 0;
+  background: var(--purple);
+  mix-blend-mode: color;
+  opacity: calc(var(--ad, 0) * 0.75);
+  pointer-events: none;
+}
+
+/* Odlesk za kurzorem */
+.article-shine {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at calc(50% + var(--mx, 0) * 50%) calc(50% + var(--my, 0) * 50%),
+    rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%);
+  mix-blend-mode: soft-light;
+  opacity: var(--h, 0);
+  pointer-events: none;
+}
+
+/* Text nesmí přesáhnout obrázek: natočená plocha je vizuálně užší než box
+   → odsazení --inset na straně, kde se obrázek perspektivou zužuje
+   (karta vlevo: zprava, karta vpravo: zleva). Škáluje se se sílou náklonu. */
+.article-card { --inset: calc(9% * var(--tilt)); }
 
 .article-body {
+  width: calc(100% - var(--inset));
   display: flex;
   flex-direction: column;
-  gap: 29px;
+  gap: 18px;
+  opacity: calc(1 - var(--ad, 0) * 0.65);
+  transform: translateY(calc(var(--d, 0) * 18px));
+}
+
+.article-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--purple);
+}
+
+/* Oddělovač semestr ◆ předmět – fialový kosočtverec (jako odrážky v detailu) */
+.article-meta-sep {
+  width: 6px;
+  height: 6px;
+  margin: 0 12px;
+  background: currentColor;
+  transform: rotate(45deg);
 }
 
 .article-title {
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
   line-height: 1.04;
   text-transform: uppercase;
@@ -444,23 +427,18 @@ img { display: block; }
   transition: color 0.25s ease;
 }
 
-/* Hover na obrázek / nadpis: nadpis zfialoví, obrázek se lehce přiblíží */
+/* Hover na obrázek / nadpis: nadpis zfialoví (obrázek reaguje přes --h v JS) */
 .article-title-link:hover,
 .article-card:has(.article-image-link:hover) .article-title-link {
   color: var(--purple);
 }
 
-.article-image-link:hover .article-image,
-.article-card:has(.article-title-link:hover) .article-image {
-  transform: scale(1.04);
-}
-
 .article-perex {
   font-family: var(--font-body);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 32px;
-  color: var(--black);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.7;
+  color: rgba(10, 10, 10, 0.72);
 }
 
 .article-btn {
@@ -469,24 +447,59 @@ img { display: block; }
 }
 
 /* ══════════════════════════════════════════════
-   SEMESTR – svislý popisek u pravého okraje,
-   objeví se u prvního článku semestru
+   PATIČKA – běžící pruh textu (marquee)
+   Obsah generuje initFooterMarquee (main.js)
+   ze `data-text`; dvě stejné skupiny za sebou,
+   pás jede o −50 % → nekonečná smyčka bez švu
 ══════════════════════════════════════════════ */
-.semester-label {
-  position: fixed;
-  right: 23px;
-  top: 55%;
-  transform: translateY(-50%);
-  writing-mode: vertical-rl;
-  font-family: var(--font-display);
-  font-size: 40px;
-  font-weight: 800;
-  line-height: 71px;
-  white-space: nowrap;
-  color: rgba(10, 10, 10, 0.2);
+#site-footer {
+  position: relative;
   z-index: 2;
-  pointer-events: none;
-  opacity: 0;
+  overflow: hidden;
+  background: var(--purple);
+  color: var(--white);
+  padding: 22px 0;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 60s linear infinite;   /* ~50–80 px/s – lehké plynutí */
+}
+
+#site-footer:hover .marquee-track { animation-play-state: paused; }
+
+.marquee-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.marquee-text {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.2vw, 32px);
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Oddělovač – stejný kosočtverec jako v podnadpisech článků */
+.marquee-sep {
+  width: 10px;
+  height: 10px;
+  margin: 0 32px;
+  background: currentColor;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
 }
 
 /* ══════════════════════════════════════════════
@@ -494,7 +507,7 @@ img { display: block; }
 ══════════════════════════════════════════════ */
 @media (max-width: 1024px) {
   :root { --side-pad: 40px; }
-  #articles { --card-w: min(478px, calc(62.8vw - 25px - 40px)); }
+  #articles { --card-w: min(560px, 52vw); --right-gap: 10vw; }
   .article-title { font-size: 26px; }
   #portfolio-svg { width: min(clamp(260px, 58vw, 700px), 100vh); }
 }
@@ -506,13 +519,15 @@ img { display: block; }
   #hero-contacts { flex-direction: column; align-items: flex-start; gap: 8px; }
   #hero-meta { bottom: 12%; }
   #about-content { width: calc(100% - 48px); }
-  #timeline { display: none; }
-  #articles { --card-w: calc(100% - 2 * var(--side-pad)); }
+  #articles { --card-w: calc(100% - 2 * var(--side-pad)); padding: 0 0 16vh; margin-top: 0; }
   .article { --card-left: var(--side-pad) !important; }
-  .article-connector { display: none; }
+  /* Mobil: obrázky bez transformací (žádný náklon, zmenšení ani paralaxa);
+     odbarvení + tint mimo střed zůstává. --tilt 0 → i --inset je 0 */
+  .article-card { --tilt: 0; }
+  .article-plane,
+  .article-image { transform: none; }
   .article-title { font-size: 24px; }
   .article-perex { font-size: 16px; line-height: 1.6; }
-  .semester-label { display: none; }
 }
 
 @media (max-width: 480px) {

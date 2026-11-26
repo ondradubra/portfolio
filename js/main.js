@@ -19,26 +19,42 @@ function layoutHeroBlock() {
 /* ══════════════════════════════════════════════
    MAIN INIT
 ══════════════════════════════════════════════ */
-window.addEventListener('load', async () => {
-  // Články musí být v DOM dřív, než ScrollTrigger spočítá pozice
-  await renderArticles();
+// Loader (common.js) drží fialový overlay, dokud nejsou načtená data,
+// stránka (load) a všechny obrázky včetně karet článků
+const pageLoaded = new Promise(res =>
+  document.readyState === 'complete' ? res() : window.addEventListener('load', res, { once: true }));
+
+document.addEventListener('DOMContentLoaded', () => {
+  initFooterMarquee();   // hned – výška stránky musí být hotová před ScrollTriggery
+  const ready = (async () => {
+    // Články musí být v DOM dřív, než ScrollTrigger spočítá pozice
+    await renderArticles();
+    await pageLoaded;
+    await waitForAssets();
+  })();
+  runLoader(ready, { onReveal: startPage });
+});
+
+// Spustí se na začátku odjezdu overlaye
+function startPage() {
   initMenu(ARTICLES, { onNavigate: navigateHome });
   initMagneticButtons();
+  initCardTransitions();
+  initLogoScrollTop();
   scrollToHashArticle();
   layoutHeroBlock();
 
-  // Při reloadu na odscrollované stránce přeskoč intro + hero animaci,
-  // nastav hero-block rovnou do header pozice
+  // Při reloadu na odscrollované stránce (nebo návratu z detailu) přeskoč
+  // hero animaci, nastav hero-block rovnou do header pozice
   if (window.scrollY > window.innerHeight * 0.3) {
-    document.getElementById('intro-overlay').style.display = 'none';
     // Nastav přirozený výchozí stav — scrub si polohu sám dopočítá z scrollY
     gsap.set('#hero-block', { opacity: 1, y: 0, scale: 1, transformOrigin: 'left top' });
     gsap.set('#hero-meta',  { opacity: 1, y: 0 });
     initScrollAnimations();
   } else {
-    initIntroOverlay();
+    initHeroAnimations();
   }
-});
+}
 
 /* ══════════════════════════════════════════════
    ČLÁNKY – načtení z data/articles.json + render
@@ -68,31 +84,35 @@ async function renderArticles() {
     // Obrázek, nadpis i tlačítko vedou na detail (šablona article.html)
     const href = `article.html?id=${encodeURIComponent(article.id)}`;
 
-    // Obrázek – odkaz, z tabového pořadí vyřazený (stejný cíl má nadpis)
+    // Obrázek – odkaz, z tabového pořadí vyřazený (stejný cíl má nadpis).
+    // .article-plane je 3D plocha (náklon řídí initArticleTilt),
+    // tint = fialové zabarvení mimo střed, shine = odlesk za kurzorem
     const imgLink = el('a', 'article-image-link');
     imgLink.href = href;
     imgLink.tabIndex = -1;
     imgLink.setAttribute('aria-hidden', 'true');
+    const plane = el('div', 'article-plane');
     const img = el('img', 'article-image');
     img.src     = article.image;
-    img.alt     = '';
-    img.loading = 'lazy';
-    imgLink.appendChild(img);
+    img.alt     = '';   // bez lazy – loader čeká na všechny obrázky
+    plane.append(img, el('span', 'article-tint'), el('span', 'article-shine'));
+    imgLink.appendChild(plane);
 
     const body  = el('div', 'article-body');
+    const meta  = createArticleMeta(article);   // SEMESTR n ◆ PŘEDMĚT (common.js)
     const title = el('h3', 'article-title');
     const titleLink = el('a', 'article-title-link', article.title);
     titleLink.href = href;
     title.appendChild(titleLink);
     const perex = el('p', 'article-perex', article.perex);
-    body.append(title, perex);
+    body.append(meta, title, perex);
 
     const btn = el('a', 'btn article-btn', 'ŘEKNI MI VÍC');
     btn.href = href;
     btn.dataset.articleId = article.id;
 
     card.append(imgLink, body, btn);
-    row.append(el('span', 'article-connector'), card);
+    row.appendChild(card);
     list.appendChild(row);
   });
 }
@@ -108,6 +128,16 @@ function scrollToHashArticle() {
   window.scrollTo(0, r.top + window.scrollY - (window.innerHeight - r.height) / 2);
 }
 
+// Klik na logo (hero-block, ve zmenšené hlavičce) → plynule úplně nahoru
+function initLogoScrollTop() {
+  const logo = document.getElementById('hero-block');
+  const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  logo.addEventListener('click', toTop);
+  logo.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toTop(); }
+  });
+}
+
 // Menu na homepage – "Návrat domů" a "O mně" jen odscrollují (bez reloadu)
 function navigateHome(target) {
   if (target === 'home') {
@@ -121,51 +151,38 @@ function navigateHome(target) {
   return false;
 }
 
+// Patička: text z data-text zopakovaný s kosočtverci. Dvě stejné skupiny
+// (druhá jen pro plynulou smyčku → aria-hidden), každá delší než obrazovka.
+const MARQUEE_REPEAT = 5;   // skupina musí být delší než nejširší obrazovka
+
+function initFooterMarquee() {
+  const box = document.querySelector('#site-footer .marquee');
+  if (!box || box.childElementCount) return;
+  const text = box.dataset.text;
+
+  const track = el('div', 'marquee-track');
+  for (let g = 0; g < 2; g++) {
+    const group = el('div', 'marquee-group');
+    if (g) group.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < MARQUEE_REPEAT; i++) {
+      const t = el('span', 'marquee-text', text);
+      // čtečka přečte text jen jednou
+      if (g || i) t.setAttribute('aria-hidden', 'true');
+      const sep = el('span', 'marquee-sep');
+      sep.setAttribute('aria-hidden', 'true');
+      group.append(t, sep);
+    }
+    track.appendChild(group);
+  }
+  box.appendChild(track);
+}
+
 // Malý helper: element s třídou a textem (textContent → bezpečné vůči HTML v datech)
 function el(tag, className, text) {
   const node = document.createElement(tag);
   node.className = className;
   if (text != null) node.textContent = text;
   return node;
-}
-
-/* ══════════════════════════════════════════════
-   1. INTRO OVERLAY – šikmá hrana, odjede doleva
-   clip-path: horní roh zmizí dřív než spodní →
-   diagonální wipe; element se zároveň posune
-   o -10 vw aby nezbyl divný konec vlevo
-══════════════════════════════════════════════ */
-function initIntroOverlay() {
-  const overlay = document.getElementById('intro-overlay');
-
-  const tl = gsap.timeline({
-    onComplete: () => {
-      overlay.style.display = 'none';
-      initHeroAnimations();
-    }
-  });
-
-  // Logo fade in
-  tl.from('#intro-logo', {
-    scale: 0.88,
-    opacity: 0,
-    duration: 0.6,
-    ease: 'power2.out',
-  });
-
-  // Krátká pauza
-  tl.to({}, { duration: 0.8 });
-
-  // Šikmý wipe doleva:
-  //  - top-right: 100% → 0%   (horní hrana zmizí dřív)
-  //  - bottom-right: 100% → -25%  (spodní hrana za ní s odstupem → šikmá čára)
-  //  - zároveň element odjede o -10vw → čistý konec bez zbytků
-  tl.to(overlay, {
-    clipPath: 'polygon(0 0, 0% 0, -25% 100%, 0 100%)',
-    x: '-10vw',
-    duration: 0.95,
-    ease: 'power3.inOut',
-  }, '+=0.05');
 }
 
 /* ══════════════════════════════════════════════
@@ -180,6 +197,7 @@ function initHeroAnimations() {
   // a po zpátečním scrollu by kontakty zůstaly skryté.
   const tl = gsap.timeline({
     defaults: { ease: 'power3.out' },
+    delay: 0.3,          // startuje během odjezdu loaderu
     onComplete: initScrollAnimations,
   });
 
@@ -226,16 +244,17 @@ function initScrollAnimations() {
     }
   });
 
-  // Tlačítko MENU se objeví spolu se zmenšeným headerem
-  gsap.fromTo('#menu-toggle-wrap', { autoAlpha: 0 }, {
-    autoAlpha: 1,
-    ease: 'none',
-    scrollTrigger: {
-      trigger: '#about',
-      start: 'top 70%',
-      end: 'top 42%',
-      scrub: 0.6,
-    }
+  // Tlačítko MENU je vidět pořád: nahoře nad fotkou inverzně (blend difference),
+  // jakmile foto vybledne (O mně přijíždí), přepne se na tlumené černé (.is-scrolled)
+  // (jen podle startu – konec rozsahu nehraje roli, stav se dorovná i po refreshi)
+  const menuWrap = document.getElementById('menu-toggle-wrap');
+  const syncMenu = self => menuWrap.classList.toggle('is-scrolled', self.scroll() >= self.start);
+  ScrollTrigger.create({
+    trigger: '#about',
+    start: 'top 55%',
+    onEnter: syncMenu,
+    onLeaveBack: syncMenu,
+    onRefresh: syncMenu,
   });
 
   // Bílý fade pod headerem naběhne spolu s morphem
@@ -275,54 +294,6 @@ function initScrollAnimations() {
     }
   });
 
-  /* ── 3d. Timeline (fixní, jedna přes všechny sekce) ── */
-
-  // Timeline se objeví
-  gsap.to('#timeline', {
-    opacity: 1,
-    duration: 0.5,
-    ease: 'power2.out',
-    scrollTrigger: {
-      trigger: '#about',
-      start: 'top 70%',
-      toggleActions: 'play none none reverse',
-    }
-  });
-
-  // Linka naroste shora dolů
-  gsap.to('#timeline-line', {
-    scaleY: 1,
-    duration: 1,
-    ease: 'power3.inOut',
-    scrollTrigger: {
-      trigger: '#about',
-      start: 'top 55%',
-      toggleActions: 'play none none reverse',
-    }
-  });
-
-  // Centrování přes xPercent/yPercent – jinak GSAP převede CSS
-  // translate(-50%) na pevné px a po zvětšení (.is-docked) by tečka ujela
-  gsap.set('#timeline-dot', { xPercent: -50, yPercent: -50, x: 0, y: 0 });
-
-  // Tečka se objeví
-  gsap.to('#timeline-dot', {
-    scale: 1,
-    ease: 'back.out(2)',
-    scrollTrigger: {
-      trigger: '#about',
-      start: 'top 45%',
-      toggleActions: 'play none none reverse',
-    }
-  });
-
-  // Kotevní body na timeline – pozice odpovídá poloze sekce na stránce
-  createTimelineAnchors();
-
-  // Tečka se posouvá dolů přes všechny sekce a magneticky se
-  // přichytává ke kotvám (viz initMagneticDot)
-  initMagneticDot();
-
   /* ── 3e. About obsah přijede ── */
   // Nadpis se objeví písmeno po písmenu (revealHeading)
   revealHeading(document.getElementById('about-heading'), {
@@ -346,14 +317,17 @@ function initScrollAnimations() {
   initArticleAnimations();
 
   /* ── 5. Blur-out při odscrollování (mléčné sklo) – O mně + karty článků ── */
-  ['#about-content', ...document.querySelectorAll('.article-card')].forEach(content => {
+  // Karty článků jsou vysoké → začnou se mlžit až výš než O mně
+  [['#about-content', 'center 32%'],
+   ...[...document.querySelectorAll('.article-card')].map(c => [c, 'center 18%'])
+  ].forEach(([content, start]) => {
     gsap.to(content, {
       filter: 'blur(16px)',
       opacity: 0.08,
       ease: 'none',
       scrollTrigger: {
         trigger: content,
-        start: 'center 32%',
+        start,
         end:   'top -10%',
         scrub: 1.4,
       }
@@ -391,176 +365,12 @@ function revealHeading(el, { trigger, start = 'top 42%' } = {}) {
 }
 
 /* ══════════════════════════════════════════════
-   TIMELINE KOTVY – fialové body na pozicích sekcí
-══════════════════════════════════════════════ */
-function createTimelineAnchors() {
-  const tl = document.getElementById('timeline');
-
-  const sections = [
-    { el: document.getElementById('about'), label: 'O mně' },
-    ...ARTICLES.map(a => ({
-      el:    document.getElementById(`article-${a.id}`),
-      label: a.title,
-      id:    a.id,
-    })),
-  ];
-
-  sections.forEach(({ el, label, id }) => {
-    if (!el) return;
-
-    const anchor = document.createElement('div');
-    anchor.className = 'timeline-anchor';
-    anchor._section  = el;
-    if (id) anchor.dataset.articleId = id;
-
-    const dot = document.createElement('div');
-    dot.className = 'timeline-anchor-dot';
-
-    const tag = document.createElement('div');
-    tag.className   = 'timeline-anchor-label';
-    tag.textContent = label;
-
-    anchor.append(dot, tag);
-
-    anchor.addEventListener('click', () => {
-      // Pulsující ring při kliknutí
-      const ring = document.createElement('div');
-      ring.className = 'timeline-anchor-ring';
-      dot.appendChild(ring);
-      gsap.fromTo(ring,
-        { scale: 1, opacity: 1 },
-        { scale: 5, opacity: 0, duration: 0.7, ease: 'power2.out',
-          onComplete: () => ring.remove() }
-      );
-      // Článek vycentrovat, About od horní hrany
-      el.scrollIntoView({ behavior: 'smooth', block: id ? 'center' : 'start' });
-    });
-
-    tl.appendChild(anchor);
-  });
-
-  positionTimelineAnchors();
-  // Po každém refreshi (resize) přepočítej pozice kotev
-  ScrollTrigger.addEventListener('refresh', positionTimelineAnchors);
-}
-
-// Absolutní pozice elementu na stránce (offsetTop je relativní k rodiči)
-function pageTop(node) {
-  return node.getBoundingClientRect().top + window.scrollY;
-}
-
-function positionTimelineAnchors() {
-  const vh       = window.innerHeight;
-  const about    = document.getElementById('about');
-  const articles = document.getElementById('articles');
-
-  // Stejný rozsah jako scrub tečky: '#about top top' → '#articles bottom bottom'
-  const scrollMin   = pageTop(about);
-  const scrollMax   = pageTop(articles) + articles.offsetHeight - vh;
-  const scrollRange = scrollMax - scrollMin;
-
-  document.querySelectorAll('.timeline-anchor').forEach(anchor => {
-    const el = anchor._section;
-    // scrollY kdy je střed sekce uprostřed viewportu
-    const scrollAtCenter = pageTop(el) + el.offsetHeight / 2 - vh / 2;
-    const progress = Math.max(0, Math.min(1, (scrollAtCenter - scrollMin) / scrollRange));
-    anchor._pos = DOT_START + progress * (DOT_END - DOT_START); // v % výšky
-    anchor.style.top = anchor._pos + '%';
-  });
-}
-
-/* ══════════════════════════════════════════════
-   MAGNETICKÁ TEČKA
-   Surová pozice odpovídá scrollu (8 % → 88 %).
-   Mezi každými dvěma sousedními kotvami je úsek
-   rozdělený na tři části:
-     [0, HOLD)        tečka drží na horní kotvě
-     [HOLD, 1-HOLD]   rychlý přeskok (power2.inOut)
-     (1-HOLD, 1]      tečka už drží na dolní kotvě
-   → většinu scrollu sedí na fialové tečce a k další
-   se "přicvakne". Přichycená tečka má .is-docked
-   a při přichycení krátce pulzne.
-══════════════════════════════════════════════ */
-const DOT_START   = 8;    // % výšky timeline
-const DOT_END     = 88;
-const MAGNET_HOLD = 0.38; // podíl úseku, kdy tečka drží na kotvě (z každé strany)
-
-function initMagneticDot() {
-  const dot = document.getElementById('timeline-dot');
-  const jumpEase = gsap.parseEase('power2.inOut');
-  let docked = null; // pozice kotvy, na které tečka sedí (nebo null)
-
-  const update = self => {
-    const raw = DOT_START + self.progress * (DOT_END - DOT_START);
-    const { pos, anchor } = magnetize(raw, jumpEase);
-
-    gsap.to(dot, {
-      top: pos + '%',
-      duration: 0.35,
-      ease: 'power3.out',
-      overwrite: 'auto',
-    });
-
-    // Přichycení → třída + krátký "cvak"
-    if (anchor !== docked) {
-      docked = anchor;
-      dot.classList.toggle('is-docked', anchor != null);
-      if (anchor != null) {
-        gsap.fromTo(dot, { scale: 1.45 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
-      }
-    }
-  };
-
-  const st = ScrollTrigger.create({
-    trigger: '#about',
-    start: 'top top',
-    endTrigger: '#articles',
-    end: 'bottom bottom',
-    onUpdate: update,
-  });
-
-  update(st);
-  // Po refreshi (resize) – kotvy už mají nové _pos (jejich listener běží dřív)
-  ScrollTrigger.addEventListener('refresh', () => update(st));
-}
-
-// Vrací { pos: výsledná pozice v %, anchor: pozice kotvy, pokud na ní tečka drží, jinak null }
-function magnetize(p, jumpEase) {
-  const positions = [...document.querySelectorAll('.timeline-anchor')]
-    .map(a => a._pos)
-    .filter(v => v != null)
-    .sort((a, b) => a - b);
-  if (!positions.length) return { pos: p, anchor: null };
-
-  // Před první / za poslední kotvou drží na krajní kotvě
-  if (p <= positions[0])                    return { pos: positions[0], anchor: positions[0] };
-  if (p >= positions[positions.length - 1]) return { pos: positions[positions.length - 1], anchor: positions[positions.length - 1] };
-
-  // Úsek mezi kotvami a, b, kde leží p
-  let i = 0;
-  while (p > positions[i + 1]) i++;
-  const a = positions[i], b = positions[i + 1];
-  const t = (p - a) / (b - a);
-
-  if (t < MAGNET_HOLD)     return { pos: a, anchor: a };
-  if (t > 1 - MAGNET_HOLD) return { pos: b, anchor: b };
-
-  const k = (t - MAGNET_HOLD) / (1 - 2 * MAGNET_HOLD);
-  return { pos: a + (b - a) * jumpEase(k), anchor: null };
-}
-
-/* ══════════════════════════════════════════════
    ČLÁNKY – scroll animace
    - karta přijede zespodu
-   - spojnice karta → kotva (initArticleConnectors)
-   - popisek semestru se objeví u prvního článku
-     semestru a zmizí po posledním (i zpětně)
+   - 3D náklon obrázku (initArticleTilt)
 ══════════════════════════════════════════════ */
 function initArticleAnimations() {
   const rows = [...document.querySelectorAll('.article')];
-  // Spojnice se počítají z polohy řádku → během příjezdu (y: 40 → 0)
-  // je nutné je přepočítávat, jinak by zůstaly posunuté
-  let refreshConnectors = () => {};
 
   rows.forEach(row => {
     // Reveal – animuje se celý řádek, opacity karty patří blur-outu (sekce 5)
@@ -569,8 +379,6 @@ function initArticleAnimations() {
       y: 40,
       duration: 0.6,
       ease: 'power3.out',
-      onUpdate: () => refreshConnectors(),
-      onReverseComplete: () => refreshConnectors(),
       scrollTrigger: {
         trigger: row,
         start: 'top 85%',
@@ -580,93 +388,79 @@ function initArticleAnimations() {
 
   });
 
-  refreshConnectors = initArticleConnectors(rows);
-
-  // Semestry – jeden fixní popisek na semestr, prolínání přes opacity
-  const container = document.getElementById('semester-labels');
-  const semesters = [...new Set(rows.map(r => r.dataset.semester))];
-
-  semesters.forEach((sem, i) => {
-    const semRows = rows.filter(r => r.dataset.semester === sem);
-    const label   = el('div', 'semester-label', `SEMESTR ${sem}`);
-    container.appendChild(label);
-
-    const isLast = i === semesters.length - 1;
-    ScrollTrigger.create({
-      trigger:    semRows[0],
-      start:      'top center',
-      endTrigger: semRows[semRows.length - 1],
-      // poslední semestr zůstane, dokud poslední karta neodjede nahoru
-      end:        isLast ? 'bottom top' : 'bottom center',
-      onToggle: self => gsap.to(label, {
-        opacity: self.isActive ? 1 : 0,
-        duration: 0.5,
-        ease: 'power2.out',
-        overwrite: true,
-      }),
-    });
-  });
+  initArticleTilt(rows);
 }
 
 /* ══════════════════════════════════════════════
-   SPOJNICE KARTA → KOTVA
-   Kotvy jsou fixní (minimapa), karty jedou se
-   scrollem. Spojnice se vykreslí (scaleX 0→1),
-   jakmile je kotva článku na úrovni karty, a vede
-   vodorovně ve výšce kotvy → vždy spojuje tečku
-   a kartu. Když karta úroveň opustí, stáhne se.
-   Připojená kotva dostane .is-active (záře).
+   3D KARTY ČLÁNKŮ (inspirace robin-noguier.com,
+   tam WebGL – tady čisté CSS 3D transformace)
+   Každý snímek se pro kartu spočítá vzdálenost
+   středu od středu viewportu d ∈ ⟨-1.4, 1.4⟩
+   a plynule (lerp) se dotáhne. CSS z proměnných
+   skládá náklon, zmenšení, odbarvení a tint:
+     --d   znaménková vzdálenost (náklon rotateX)
+     --ad  |d| oříznuté na 0–1 (odbarvení, tint)
+     --mx/--my  kurzor nad obrázkem (−1…1)
+     --h   hover 0–1 (natočení k myši + odlesk)
+   Plochy jsou rovné s ostrými rohy (bez prohnutí).
 ══════════════════════════════════════════════ */
-const CONNECTOR_PAD = 12; // spojnice nejblíž 12 px od horní/dolní hrany karty
+const TILT_LERP     = 0.09;  // dojezd (nižší = líněji)
+const TILT_RANGE    = 0.75;  // d = 1 ve vzdálenosti 0.75 × výšky viewportu
 
-function initArticleConnectors(rows) {
-  const items = rows.map(row => ({
-    row,
-    card:   row.querySelector('.article-card'),
-    line:   row.querySelector('.article-connector'),
-    anchor: document.querySelector(
-      `.timeline-anchor[data-article-id="${row.id.replace('article-', '')}"]`
-    ),
-    on: false,
-  })).filter(it => it.anchor && it.line);
+function initArticleTilt(rows) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const update = () => {
-    // Na mobilu je timeline schovaná → spojnice nekreslit
-    const enabled = getComputedStyle(document.getElementById('timeline')).display !== 'none';
+  const items = rows.map(row => {
+    const card  = row.querySelector('.article-card');
+    const media = row.querySelector('.article-image-link');
+    const it = {
+      card,
+      d: 0, mx: 0, my: 0, h: 0,      // aktuální (vyhlazené) hodnoty
+      tmx: 0, tmy: 0, th: 0,          // cílové hodnoty z kurzoru
+      init: false,
+    };
+
+    // Kurzor nad obrázkem → natočení k myši + odlesk
+    media.addEventListener('pointermove', e => {
+      const r = media.getBoundingClientRect();
+      it.tmx = ((e.clientX - r.left) / r.width)  * 2 - 1;
+      it.tmy = ((e.clientY - r.top)  / r.height) * 2 - 1;
+      it.th  = 1;
+    });
+    media.addEventListener('pointerleave', () => { it.tmx = it.tmy = it.th = 0; });
+    return it;
+  });
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  gsap.ticker.add(() => {
+    const vh = window.innerHeight;
 
     items.forEach(it => {
-      const a  = it.anchor.getBoundingClientRect();
-      const ay = a.top + a.height / 2;
-      const c  = it.card.getBoundingClientRect();
-      const level = enabled && ay >= c.top + CONNECTOR_PAD && ay <= c.bottom - CONNECTOR_PAD;
+      const r = it.card.getBoundingClientRect();
+      // Mimo dosah obrazovky nepočítat (karta je tam stejně schovaná)
+      if (it.init && (r.bottom < -vh * 0.5 || r.top > vh * 1.5)) return;
 
-      if (level) {
-        it.line.style.top = (ay - it.row.getBoundingClientRect().top) + 'px';
-      }
+      const target = gsap.utils.clamp(-1.4, 1.4,
+        (r.top + r.height / 2 - vh / 2) / (vh * TILT_RANGE));
 
-      if (level !== it.on) {
-        it.on = level;
-        it.anchor.classList.toggle('is-active', level);
-        gsap.to(it.line, {
-          scaleX:   level ? 1 : 0,
-          duration: level ? 0.55 : 0.3,
-          ease:     level ? 'power3.out' : 'power2.in',
-          overwrite: true,
-        });
-      }
+      // První snímek bez dojezdu, ať karty "nenaskočí" z nuly
+      const t = it.init ? TILT_LERP : 1;
+      it.d  = lerp(it.d,  target, t);
+      it.mx = lerp(it.mx, it.tmx, 0.12);
+      it.my = lerp(it.my, it.tmy, 0.12);
+      it.h  = lerp(it.h,  it.th,  0.1);
+      it.init = true;
+
+      const ad = Math.min(1, Math.abs(it.d));
+      const s  = it.card.style;
+      s.setProperty('--d',  it.d.toFixed(4));
+      s.setProperty('--ad', ad.toFixed(4));
+      s.setProperty('--mx', it.mx.toFixed(4));
+      s.setProperty('--my', it.my.toFixed(4));
+      s.setProperty('--h',  it.h.toFixed(4));
     });
-  };
-
-  ScrollTrigger.create({
-    trigger: '#articles',
-    start: 'top bottom',
-    end:   'bottom top',
-    onUpdate:    update,
-    onToggle:    update,
-    onRefresh:   update,
   });
-  update();
-  return update;
 }
 
 /* ══════════════════════════════════════════════
