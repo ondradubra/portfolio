@@ -139,15 +139,21 @@ function initArticleAnimations() {
 
 function revealBlocks(blocks) {
   if (!blocks.length) return;
+  // Stagger max ~0.45 s na dávku – po skoku (End, reload odscrollované stránky)
+  // padne do jedné dávky i 30 bloků a konec by se odkryl až po několika sekundách
+  const reveal = batch => gsap.to(batch, {
+    opacity: 1,
+    y: 0,
+    duration: 0.6,
+    ease: 'power3.out',
+    stagger: Math.min(0.09, 0.45 / batch.length),
+    overwrite: true,
+  });
   ScrollTrigger.batch(blocks, {
     start: 'top 92%',
     once: true,
-    onEnter: batch => gsap.to(batch, {
-      opacity: 1,
-      y: 0,
-      duration: 0.6,
-      ease: 'power3.out',
-      stagger: 0.09,
-    }),
+    onEnter: reveal,
+    // přeskočené bloky (už nad viewportem) se jen zobrazí
+    onLeave: batch => gsap.set(batch, { opacity: 1, y: 0, overwrite: true }),
   });
 }

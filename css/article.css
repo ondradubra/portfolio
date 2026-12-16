@@ -48,6 +48,9 @@
 #article-content h3     { font-size: 26px; line-height: 1.1; }
 #article-content h4     { font-size: 18px; line-height: 1.2; }
 
+/* Víc vzduchu před nadpisem sekce než mezi odstavci */
+#article-content > h2:not(:first-child) { margin-top: 30px; }
+
 /* ── Podnadpis SEMESTR ◆ PŘEDMĚT – styl .article-meta ze style.css (jako na kartách),
       v detailu o kousek větší; mezera k nadpisu menší než gap sloupce ── */
 #article-meta {
@@ -101,6 +104,41 @@
   transform: translateY(-50%) rotate(45deg);
 }
 
+/* Citace – fialová linka vlevo, zdroj pod ní tlumeně */
+#article-content blockquote {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 2px 0 2px 28px;
+  border-left: 3px solid var(--purple);
+}
+
+#article-content blockquote p {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+#article-content cite {
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: #767676;
+}
+
+#article-content cite em { font-style: italic; }
+
+/* Hlavní otázka – výraznější, fialová */
+#article-content blockquote.question p {
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.4;
+  color: var(--purple);
+}
+
 #article-content img {
   max-width: 100%;
   height: auto;
@@ -135,6 +173,9 @@
   #article-detail-title { font-size: 32px; }
   #article-content h2   { font-size: 24px; }
   #article-content h3   { font-size: 20px; }
+  #article-content blockquote { padding-left: 18px; }
+  #article-content blockquote p { font-size: 18px; }
+  #article-content blockquote.question p { font-size: 20px; }
   #article-content { font-size: 16px; line-height: 1.7; }
   #article-meta { font-size: 13px; }
   #back-btn {

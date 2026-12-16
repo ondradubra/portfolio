@@ -27,7 +27,7 @@ portfolio/
 │   ├── articles.json   (články – id, semester, course, title, perex, image, content)
 │   └── articles/<id>.html (obsah článku – HTML fragment: p, h2–h4, ul, a, img)
 ├── assets/
-│   ├── articles/placeholder.jpg (placeholder obrázku článku z Figmy)
+│   ├── articles/<id>.jpg (obrázky článků – z Obsidianu převedené na JPG q82)
 │   ├── icons/          (menu, close, home, about – SVG z Figmy)
 │   ├── me.png          (B&W foto – fixní vpravo)
 │   ├── favicon.svg     (fialový kosočtverec; + apple-touch-icon.png 180px, bílé pozadí)
@@ -50,7 +50,7 @@ portfolio/
 4. **Články** (`#articles`) – 3D karty střídavě vlevo/vpravo, generuje JS z `data/articles.json`
    (Figma screen „List articles“, node 21:2). Sekce Zkušenosti byla odstraněna.
 
-4b. **Patička** (`#site-footer`) – fialový pruh s běžícím textem (marquee) „Vyrobeno v Brně s láskou“
+4b. **Patička** (`#site-footer`) – fialový pruh s běžícím textem (marquee) „Vyrobeno s láskou v Brně“
    (text v `data-text` v index.html), oddělovač = bílý kosočtverec. `initFooterMarquee` (main.js, hned na DOMContentLoaded)
    vytvoří 2 stejné skupiny × `MARQUEE_REPEAT` (5), CSS `@keyframes marquee` translateX 0 → −50 % za 60 s (~70 px/s),
    hover = pauza, reduced-motion = stojí. `#articles` má spodní padding 18vh.
@@ -58,10 +58,15 @@ portfolio/
 5. **Detail článku** (`article.html?id=<id>`, Figma „Article detail“ node 19:2) – samostatná šablona:
    obrázek přes celou šířku (1512/535 = Figma výška −30 %, max 55vh; mobil 40/21, max 38vh), sloupec 823px, H1 48px, nad ním podnadpis SEMESTR n ◆ PŘEDMĚT
    (`createArticleMeta` v common.js, stejný jako na kartách, 15px; nahradil dřívější štítky – pole `tags` zrušeno), obsah z fragmentu `content` (h2 32 / h3 26 / h4 18, odkazy bold fialové podtržené,
-   odrážky = fialový kosočtverec). ZPĚT = černé kolečko fixní vlevo dole (desktop 100px 41/55,
+   odrážky = fialový kosočtverec, citace `blockquote` = fialová linka vlevo + `cite` šedě 14px,
+   `blockquote.question` = hlavní otázka fialově 26/600; h2 má nad sebou +30px).
+   - Obsah se píše v Obsidianu: `👲 dubra/Areas/👨‍🏫 Design informacnich sluzeb/Portfolio/Obsah`
+     (iCloud Obsidian vault; obrázky v `📎 Přílohy`) → ručně převést do `data/articles/<id>.html` + záznam v `articles.json`.
+     Mapování: `###` principy → h2, `##` shrnutí → h2, `> citace` + zdroj → blockquote/cite, `*kniha*` → em. ZPĚT = černé kolečko fixní vlevo dole (desktop 100px 41/55,
    mobil 72px 16/16), vede na `index.html#article-<id>`.
    - Animace (po loaderu, `onReveal`): obrázek se odkryje zespodu (clip-path) + zoom-out → podnadpis → nadpis → ZPĚT zleva →
-     bloky obsahu po dávkách (`ScrollTrigger.batch`, once). `prefers-reduced-motion` → bez animací.
+     bloky obsahu po dávkách (`ScrollTrigger.batch`, once; stagger max 0.45 s na dávku – po skoku/End padne do dávky
+     i 30 bloků; přeskočené bloky `onLeave` jen zobrazí). `prefers-reduced-motion` → bez animací.
    - Neznámé id → „Článek nenalezen“; jiná chyba při načítání (síť, zastaralý JS v cache) → „Článek se nepodařilo načíst“
      (+ detail v konzoli `[article]`). Pozor: `python3 -m http.server` neposílá Cache-Control → po změnách JS tvrdý reload.
    - Návrat na homepage: `scrollToHashArticle()` vycentruje kartu (karty vznikají až po fetchi);
@@ -199,8 +204,8 @@ if (window.scrollY > window.innerHeight * 0.3) {
   PORTFOLIO SVG má strop `min(…, 100vh)`, `@media (max-height: 700px)` zmenší mezery v hero-meta a u nadpisů
 
 ## TODO
-- [ ] Doplnit skutečný text (O mně) a skutečné články do `data/articles.json`
-- [ ] Skutečný obsah článků (fragmenty v `data/articles/` jsou zatím lorem ipsum ve struktuře z Figmy)
+- [x] Text O mně a první článek (`principy-ideo`, Semestr 1, Základy psychologie pro designery) z Obsidianu
+- [ ] Další články (zatím jen jeden – placeholdery smazány)
 - [ ] Spodní bílý fade (Figma Frame 3) zatím není implementovaný
 - [ ] Fine-tuning blur start hodnoty (center 32% — lze upravit)
 - [ ] Mobil: fixní ZPĚT na detailu může překrývat text – zatím nerozhodnuto

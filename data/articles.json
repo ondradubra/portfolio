@@ -1,29 +1,11 @@
 [
   {
-    "id": "clanek-1",
+    "id": "principy-ideo",
     "semester": 1,
-    "course": "Název předmětu",
-    "title": "Nadpis článku, klidně i na dva řádky",
-    "perex": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer quam nisi, finibus",
-    "image": "assets/articles/placeholder.jpg",
-    "content": "data/articles/clanek-1.html"
-  },
-  {
-    "id": "clanek-2",
-    "semester": 1,
-    "course": "Název předmětu",
-    "title": "Druhý článek",
-    "perex": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer quam nisi, finibus",
-    "image": "assets/articles/placeholder.jpg",
-    "content": "data/articles/clanek-2.html"
-  },
-  {
-    "id": "clanek-3",
-    "semester": 1,
-    "course": "Název předmětu",
-    "title": "Třetí článek s delším nadpisem na dva řádky",
-    "perex": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer quam nisi, finibus",
-    "image": "assets/articles/placeholder.jpg",
-    "content": "data/articles/clanek-3.html"
+    "course": "Základy psychologie pro designery",
+    "title": "Principy designového myšlení podle IDEO: sebereflexe",
+    "perex": "Sedm principů designového myšlení podle IDEO jako osobní sebereflexe UX designéra – od učení se z nezdaru po iterování s uživateli.",
+    "image": "assets/articles/principy-ideo.jpg",
+    "content": "data/articles/principy-ideo.html"
   }
 ]
