@@ -23,6 +23,8 @@ portfolio/
 ├── favicon.ico         (16/32/48 PNG v ICO – fialový kosočtverec)
 ├── article.html        (šablona detailu článku – article.html?id=<id>)
 ├── context.md
+├── tools/
+│   └── article-pdf.mjs (PDF článku ve stylu detailu – viz „Export do PDF“)
 ├── data/
 │   ├── articles.json   (články – id, semester, course, title, perex, image, content)
 │   └── articles/<id>.html (obsah článku – HTML fragment: p, h2–h4, ul, a, img)
@@ -61,7 +63,11 @@ portfolio/
    odrážky = fialový kosočtverec, citace `blockquote` = fialová linka vlevo + `cite` šedě 14px,
    `blockquote.question` = hlavní otázka fialově 26/600; h2 má nad sebou +30px).
    - Obsah se píše v Obsidianu: `👲 dubra/Areas/👨‍🏫 Design informacnich sluzeb/Portfolio/Obsah`
-     (iCloud Obsidian vault; obrázky v `📎 Přílohy`) → ručně převést do `data/articles/<id>.html` + záznam v `articles.json`.
+     (vault na disku: `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/👲 dubra/`, obrázky v `📎 Přílohy`)
+     → ručně převést do `data/articles/<id>.html` + záznam v `articles.json`. Soubory: `Článek - <název>.md`, `O mně.md`.
+     Řádek „Předmět: …“ → `course`; perex a semestr v Obsidianu nejsou (doplnit, zeptat se / Semestr 1).
+     Při úpravě článku v Obsidianu: porovnat text s HTML (diff po větách) a převzít změny doslova. Vault needitovat.
+     Fotky → JPG q82; screenshoty s textem nechat PNG a vložit je celé i do obsahu (hero je ořízne).
      Mapování: `###` principy → h2, `##` shrnutí → h2, `> citace` + zdroj → blockquote/cite, `*kniha*` → em. ZPĚT = černé kolečko fixní vlevo dole (desktop 100px 41/55,
    mobil 72px 16/16), vede na `index.html#article-<id>`.
    - Animace (po loaderu, `onReveal`): obrázek se odkryje zespodu (clip-path) + zoom-out → podnadpis → nadpis → ZPĚT zleva →
@@ -213,6 +219,15 @@ if (window.scrollY > window.innerHeight * 0.3) {
 - [ ] Fine-tuning blur start hodnoty (center 32% — lze upravit)
 - [ ] Mobil: fixní ZPĚT na detailu může překrývat text – zatím nerozhodnuto
 - [ ] Ve Figmě (List articles) ještě přepsat „SEMESTER 1“ na „SEMESTR 1“
+
+## Export do PDF
+```bash
+# ze složky s nainstalovaným puppeteer-core (npm i puppeteer-core), server na :8080 musí běžet
+node ~/projects/portfolio/tools/article-pdf.mjs principy-ideo ~/Downloads/clanek.pdf [UČO]
+```
+- Styl detailu bez loaderu, úvodního obrázku, menu, ZPĚT a patičky; A4, zalomení bez trhání citací/seznamů, nadpis drží s obsahem
+- Podnadpis „ONDŘEJ DÚBRAVČÍK ◆ SEMESTR n ◆ PŘEDMĚT“, šedá hlavička „jméno, UČO | název“, dole číslo strany
+- UČO jen v PDF (parametr), na webu ani v repu není. PDF se dělá jen na vyžádání (Edventure Canvas PDF nechce)
 
 ## Spuštění lokálně
 ```bash
