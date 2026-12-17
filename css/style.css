@@ -276,7 +276,7 @@ html.from-transition #intro-logo { visibility: hidden; }
    (s volným pruhem 14vw u pravého okraje)
 ══════════════════════════════════════════════ */
 #articles {
-  --card-w: min(740px, 52vw);
+  --card-w: min(660px, 46vw);
   --right-gap: 14vw;     /* volný pruh vpravo – je vidět obličej na pozadí */
   position: relative;
   width: 100%;
@@ -295,8 +295,9 @@ html.from-transition #intro-logo { visibility: hidden; }
   width: 100%;
 }
 
-/* Velké obrázky se vodorovně překrývají → karty pod sebou bez svislého překryvu */
-.article + .article { margin-top: 12vh; }
+/* Karty střídají strany → mírný svislý překryv (tlačítko vlevo dole se nesrazí s obrázkem
+   další karty vpravo); po doscrollování na kartu je vidět začátek další */
+.article + .article { margin-top: -8vh; }
 
 .article:nth-child(odd)  { --card-left: var(--side-pad); }
 .article:nth-child(even) { --card-left: calc(100% - var(--card-w) - var(--right-gap)); }
@@ -508,6 +509,7 @@ html.from-transition #intro-logo { visibility: hidden; }
 @media (max-width: 1024px) {
   :root { --side-pad: 40px; }
   #articles { --card-w: min(560px, 52vw); --right-gap: 10vw; }
+  .article + .article { margin-top: -2vh; } /* užší okno → strany se víc překrývají vodorovně */
   .article-title { font-size: 26px; }
   #portfolio-svg { width: min(clamp(260px, 58vw, 700px), 100vh); }
 }
@@ -521,6 +523,7 @@ html.from-transition #intro-logo { visibility: hidden; }
   #about-content { width: calc(100% - 48px); }
   #articles { --card-w: calc(100% - 2 * var(--side-pad)); padding: 0 0 16vh; margin-top: 0; }
   .article { --card-left: var(--side-pad) !important; }
+  .article + .article { margin-top: 6vh; } /* karty pod sebou → bez překryvu */
   /* Mobil: obrázky bez transformací (žádný náklon, zmenšení ani paralaxa);
      odbarvení + tint mimo střed zůstává. --tilt 0 → i --inset je 0 */
   .article-card { --tilt: 0; }

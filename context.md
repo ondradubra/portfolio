@@ -146,7 +146,9 @@ portfolio/
 **Články:**
 - Timeline (linka, magnetická tečka, kotvy, spojnice) byla odstraněna – layout je vzdušnější
 - Rozložení: liché karty u levého okraje, sudé vpravo (`--right-gap` 14vw – volný pruh vpravo, je vidět obličej; tablet 10vw);
-  šířka `min(740px, 52vw)`, mezera mezi kartami 12vh (svislý překryv zkoušen – při velkých obrázcích kolidoval s textem).
+  šířka `min(660px, 46vw)` (tablet `min(560px, 52vw)`), karty se svisle překrývají: desktop −8vh, tablet −2vh, mobil +6vh
+  (tlačítko vlevo dole se nesrazí s obrázkem další karty vpravo) → po doscrollování na kartu vykukuje začátek další.
+  Reveal karty startuje `top 97%`, aby vykukující karta nebyla ještě skrytá.
   `#articles` padding 0 / 18vh + margin-top −10vh (menší mezera po O mně; mobil bez margin). Mobil: pod sebou
 - Karta bez rámečku: meta „SEMESTR n ◆ PŘEDMĚT“ (fialová, uppercase; oddělovač = kosočtverec `.article-meta-sep`, předmět z pole `course`, volitelné), nadpis 34px, perex 17/500 šedý, tlačítko
 - **3D obrázek** (`initArticleTilt`, inspirace robin-noguier.com – tam WebGL/OGL, tady CSS 3D):

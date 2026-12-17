@@ -381,7 +381,7 @@ function initArticleAnimations() {
       ease: 'power3.out',
       scrollTrigger: {
         trigger: row,
-        start: 'top 85%',
+        start: 'top 97%',
         toggleActions: 'play none none reverse',
       }
     });
