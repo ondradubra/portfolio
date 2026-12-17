@@ -7,5 +7,14 @@
     "perex": "Sedm principů designového myšlení podle IDEO jako osobní sebereflexe UX designéra – od učení se z nezdaru po iterování s uživateli.",
     "image": "assets/articles/principy-ideo.jpg",
     "content": "data/articles/principy-ideo.html"
+  },
+  {
+    "id": "edventure-canvas",
+    "semester": 1,
+    "course": "Studijní seminář I",
+    "title": "Edventure Canvas",
+    "perex": "Plán prvního semestru na jednom plátně – cíl, inspirace, techstack a kroky k vlastnímu portfoliu.",
+    "image": "assets/articles/edventure-canvas.png",
+    "content": "data/articles/edventure-canvas.html"
   }
 ]

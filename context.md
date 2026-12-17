@@ -205,7 +205,8 @@ if (window.scrollY > window.innerHeight * 0.3) {
 
 ## TODO
 - [x] Text O mně a první článek (`principy-ideo`, Semestr 1, Základy psychologie pro designery) z Obsidianu
-- [ ] Další články (zatím jen jeden – placeholdery smazány)
+- [x] Druhý článek `edventure-canvas` (Studijní seminář I) – screenshot z Mira (PNG kvůli textu) + odkaz na board
+- [ ] Další články
 - [ ] Spodní bílý fade (Figma Frame 3) zatím není implementovaný
 - [ ] Fine-tuning blur start hodnoty (center 32% — lze upravit)
 - [ ] Mobil: fixní ZPĚT na detailu může překrývat text – zatím nerozhodnuto
